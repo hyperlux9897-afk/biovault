@@ -1,0 +1,4 @@
+Coordinate,Sample Name,Type,Passage/Concentration,Volume,Owner,Date Stored,Notes
+A1,HEK293T,Cell Line,P15,1.0 mL,Dr. Smith,2026-01-10,DMEM + 10% FBS
+B2,pUC19-GFP,Plasmid,240 ng/uL,50 uL,Sarah,2026-02-05,Ampicillin resistant
+C3,Anti-Cas9,Antibody,1 mg/mL,100 uL,Alex,2026-03-12,Store at -80C
