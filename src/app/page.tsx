@@ -139,15 +139,18 @@ export default function Home() {
             setAuthLoading(false);
           }
         }}
-        onJoinWorkspace={async (code) => {
+ onJoinWorkspace={async (code) => {
           setAuthLoading(true);
           setAuthError(null);
           try {
-            const s = await joinWorkspaceByCode(code);
-            setSession(s);
-            setNeedsWorkspace(false);
-            setState(await loadCloudState(s.workspaceId, loadState()));
-            setMode('cloud');
+            await joinWorkspaceByCode(code);
+            const s = await getSessionWorkspace();
+            if (s) {
+              setSession(s);
+              setNeedsWorkspace(false);
+              setState(await loadCloudState(s.workspaceId, loadState()));
+              setMode('cloud');
+            }
           } catch (err: any) {
             setAuthError(err.message || 'Failed to join workspace');
           } finally {
