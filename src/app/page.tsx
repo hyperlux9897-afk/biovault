@@ -31,6 +31,7 @@ export default function Home() {
   const [session, setSession] = useState<CloudSession | null>(null);
   const [authError, setAuthError] = useState<string | null>(null);
   const [authLoading, setAuthLoading] = useState(false);
+  const [needsWorkspace, setNeedsWorkspace] = useState(false);
   const stateRef = useRef<AppState | null>(null);
   useEffect(() => { stateRef.current = state; }, [state]);
 
@@ -73,20 +74,94 @@ export default function Home() {
 
   const refreshCloud = async () => { if (session && stateRef.current) setState(await loadCloudState(session.workspaceId, stateRef.current)); };
 
-  if (mode === 'loading' && isSupabaseConfigured && !session) {
-    return <AuthPanel configured={isSupabaseConfigured} loading={authLoading} error={authError}
-      onSignIn={async (e, p) => { setAuthLoading(true); setAuthError(null); try { await signInWithEmail(e, p); const s = await getSessionWorkspace(); if (s) { setSession(s); setState(await loadCloudState(s.workspaceId, loadState())); setMode('cloud'); } else { setSession(null); } } catch (err: any) { setAuthError(err.message || 'Sign in failed'); } finally { setAuthLoading(false); } }}
-      onSignUp={async (e, p) => { setAuthLoading(true); setAuthError(null); try { await signUpWithEmail(e, p); setAuthError('Check your email to confirm signup, then sign in.'); } catch (err: any) { setAuthError(err.message || 'Sign up failed'); } finally { setAuthLoading(false); } }}
-      onMagicLink={async (e) => { setAuthLoading(true); setAuthError(null); try { await signInWithMagicLink(e); setAuthError('Magic link sent. Check your email.'); } catch (err: any) { setAuthError(err.message || 'Failed to send magic link'); } finally { setAuthLoading(false); } }}
-      onCreateWorkspace={async () => {}} onJoinWorkspace={async () => {}} onDemo={() => { setState(loadState()); setMode('demo'); }} />;
+   if (mode === 'loading' && isSupabaseConfigured && !session) {
+    return (
+      <AuthPanel
+        configured
+        needsWorkspace={needsWorkspace}
+        loading={authLoading}
+        error={authError}
+        onSignIn={async (e, p) => {
+          setAuthLoading(true);
+          setAuthError(null);
+          try {
+            await signInWithEmail(e, p);
+            const s = await getSessionWorkspace();
+            if (s) {
+              setSession(s);
+              setState(await loadCloudState(s.workspaceId, loadState()));
+              setMode('cloud');
+            } else {
+              setNeedsWorkspace(true);
+            }
+          } catch (err: any) {
+            setAuthError(err.message || 'Sign in failed');
+          } finally {
+            setAuthLoading(false);
+          }
+        }}
+        onSignUp={async (e, p) => {
+          setAuthLoading(true);
+          setAuthError(null);
+          try {
+            await signUpWithEmail(e, p);
+            setAuthError('Check your email to confirm signup, then sign in.');
+          } catch (err: any) {
+            setAuthError(err.message || 'Sign up failed');
+          } finally {
+            setAuthLoading(false);
+          }
+        }}
+        onMagicLink={async (e) => {
+          setAuthLoading(true);
+          setAuthError(null);
+          try {
+            await signInWithMagicLink(e);
+            setAuthError('Magic link sent. Check your email.');
+          } catch (err: any) {
+            setAuthError(err.message || 'Failed to send magic link');
+          } finally {
+            setAuthLoading(false);
+          }
+        }}
+        onCreateWorkspace={async (name) => {
+          setAuthLoading(true);
+          setAuthError(null);
+          try {
+            const s = await createWorkspace(name);
+            setSession(s);
+            setNeedsWorkspace(false);
+            setState(await loadCloudState(s.workspaceId, loadState()));
+            setMode('cloud');
+          } catch (err: any) {
+            setAuthError(err.message || 'Failed to create workspace');
+          } finally {
+            setAuthLoading(false);
+          }
+        }}
+        onJoinWorkspace={async (code) => {
+          setAuthLoading(true);
+          setAuthError(null);
+          try {
+            const s = await joinWorkspaceByCode(code);
+            setSession(s);
+            setNeedsWorkspace(false);
+            setState(await loadCloudState(s.workspaceId, loadState()));
+            setMode('cloud');
+          } catch (err: any) {
+            setAuthError(err.message || 'Failed to join workspace');
+          } finally {
+            setAuthLoading(false);
+          }
+        }}
+        onDemo={() => {
+          setState(loadState());
+          setMode('demo');
+        }}
+      />
+    );
   }
-  if (mode === 'loading' && isSupabaseConfigured && session) {
-    return <AuthPanel configured needsWorkspace loading={authLoading} error={authError}
-      onSignIn={async()=>{}} onSignUp={async()=>{}} onMagicLink={async()=>{}}
-      onCreateWorkspace={async (name) => { setAuthLoading(true); setAuthError(null); try { const s = await createWorkspace(name); setSession(s); setState(await loadCloudState(s.workspaceId, loadState())); setMode('cloud'); } catch (err: any) { setAuthError(err.message || 'Failed to create workspace'); } finally { setAuthLoading(false); } }}
-      onJoinWorkspace={async (code) => { setAuthLoading(true); setAuthError(null); try { await joinWorkspaceByCode(code); const s = await getSessionWorkspace(); if (s) { setSession(s); setState(await loadCloudState(s.workspaceId, loadState())); setMode('cloud'); } } catch (err: any) { setAuthError(err.message || 'Failed to join workspace'); } finally { setAuthLoading(false); } }}
-      onDemo={() => { setState(loadState()); setMode('demo'); }} />;
-  }
+
 
   if (!state || !current) return <div className="min-h-screen bg-zinc-950 text-zinc-400 flex items-center justify-center">Loading BioVault...</div>;
   const { freezer: currentFreezer, rack: currentRack, box: currentBox } = current;
